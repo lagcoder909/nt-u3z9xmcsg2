@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa del acordeón</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: amigable, de taller de música; claro y directo.
+   IDEA: el propio teclado de la verdulera, botón por botón, abre/cierra.
+   PICTURE: lectura grande de la nota + el teclado dibujado que se va llenando.
+   COLOUR/TYPE: rojo fuelle, botones nácar, negro; Barlow Condensed para la nota.
+   LAYOUT: lectura arriba, teclado de botones al medio, ajustes al final. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f6f4,#121212);--panel:light-dark(#ffffff,#1d1d1d);--ink:light-dark(#151515,#f0f0f0);
+--mute:light-dark(#666,#a5a5a5);--line:light-dark(#dcdcdc,#333);--red:light-dark(#b3122e,#e0485f);
+--key:light-dark(#fbf9f4,#2a2a2a);--keyb:light-dark(#cfc8b8,#4a4a4a);--hit:#ffb800;--sel:light-dark(#b3122e,#e0485f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4vw,40px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+p{margin:0 0 10px;max-width:70ch}.mute{color:var(--mute);font-size:14px}
+button,input,select{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.btn:focus-visible,.half:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.read{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:260px}
+.note{font:700 clamp(72px,14vw,132px)/1 "Barlow Condensed",sans-serif;letter-spacing:-1px}
+.note sub{font-size:.4em;vertical-align:baseline;color:var(--mute)}
+.sub{font-size:18px;color:var(--mute);font-variant-numeric:tabular-nums}
+.meter{position:relative;width:min(340px,100%);height:28px;margin-top:14px;border-radius:14px;background:linear-gradient(90deg,var(--line),transparent 40%,transparent 60%,var(--line))}
+.meter::after{content:"";position:absolute;left:50%;top:3px;bottom:3px;width:2px;background:var(--mute)}
+.needle{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;border-radius:3px;background:var(--red);left:50%;transition:left .1s}
+.side{display:flex;flex-direction:column;gap:12px}
+.slot{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.slot b{color:var(--red)}
+.row-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tog{display:flex;align-items:center;gap:8px;min-height:44px}
+.tog input{width:22px;height:22px;accent-color:var(--red)}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;overflow-x:auto}
+.hand{margin-bottom:18px}.hand:last-child{margin-bottom:0}
+.rlabel{font-size:14px;color:var(--mute);margin:8px 0 4px}
+.keys{display:flex;gap:8px;padding:4px 2px}
+.keys.off{padding-left:34px}
+.key{flex:none;width:64px;height:64px;border-radius:50%;border:2px solid var(--keyb);background:var(--key);overflow:hidden;display:grid;grid-template-rows:1fr 1fr;position:relative;box-shadow:0 2px 0 var(--keyb)}
+.key i{position:absolute;top:-2px;left:4px;font-size:11px;font-style:normal;color:var(--mute)}
+.half{border:0;background:transparent;color:var(--ink);font:600 15px/1 Barlow,sans-serif;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.half.a{border-bottom:1px solid var(--keyb);align-items:flex-end;padding-bottom:3px}
+.half.c{align-items:flex-start;padding-top:3px;background:light-dark(#00000008,#ffffff08)}
+.half.empty{color:var(--mute);font-weight:400}
+.half.sel{background:var(--sel);color:#fff}
+.half.hit{background:var(--hit);color:#000}
+.half.pc{box-shadow:inset 0 0 0 3px var(--hit)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin-top:10px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.cfg label{display:flex;flex-direction:column;font-size:14px;color:var(--mute)}
+.cfg input,.cfg select{min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.man{margin-top:6px}.man select{min-height:44px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#msg{min-height:24px;font-size:14px;color:var(--red)}
+@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}.key{width:56px;height:56px}.keys.off{padding-left:30px}}
+@media(prefers-reduced-motion:reduce){.needle{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>Mapa del acordeón</h1>
+  <p class="mute">Tocá un botón del acordeón, abriendo o cerrando el fuelle, y la nota aparece acá. Elegí la mitad del botón en el dibujo para guardarla.</p>
+
+  <div class="top">
+    <div class="read">
+      <div class="note" id="note">—</div>
+      <div class="sub" id="sub">Prendé el micrófono para empezar</div>
+      <div class="meter" aria-hidden="true"><div class="needle" id="needle"></div></div>
+      <div class="sub" id="cents" style="margin-top:6px;font-size:15px"></div>
+    </div>
+    <div class="side">
+      <div class="slot">
+        <div class="row-ctl">
+          <button class="btn pri" id="mic">Prender micrófono</button>
+          <button class="btn" id="save">Guardar nota</button>
+          <button class="btn" id="clr">Borrar esta</button>
+        </div>
+        <p style="margin:12px 0 0">Guardando en: <b id="slotname">—</b></p>
+        <label class="tog"><input type="checkbox" id="auto"> Guardar sola cuando la nota esté firme y pasar al siguiente (o apretá la barra espaciadora)</label>
+        <div class="row-ctl man">
+          <span class="mute">O elegila a mano:</span>
+          <select id="mn" aria-label="Nota"></select>
+          <select id="mq" aria-label="Tipo"><option value="n">bajo solo</option><option value="M">acorde mayor</option><option value="m">acorde menor</option><option value="s">acorde 7ª</option></select>
+          <select id="mo" aria-label="Octava"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
+          <button class="btn" id="mset">Poner</button>
+        </div>
+        <div id="msg" role="status"></div>
+      </div>
+      <div class="slot mute" style="font-size:14px">
+        <b>Cómo usarlo:</b> la mitad de <b>arriba</b> de cada botón es <b>abriendo</b> el fuelle (A) y la de <b>abajo</b>, <b>cerrando</b> (C).
+        Tocá cada botón unos segundos sin apretar otros. Los bajos de acorde dan varias notas a la vez: se va a guardar la más fuerte, que suele ser la fundamental.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="board" id="board"></div>
+  <div class="legend">
+    <span>▲ arriba = abriendo · ▼ abajo = cerrando</span>
+    <span><span style="background:var(--hit);color:#000;padding:0 6px;border-radius:4px">amarillo</span> = la nota que suena ahora</span>
+    <span>borde amarillo = misma nota en otra octava</span>
+  </div>
+
+  <details>
+    <summary>Ajustes: cantidad de botones y nombres</summary>
+    <div class="cfg">
+      <label>Fila de afuera (mano derecha)<input type="number" id="n1" min="1" max="16"></label>
+      <label>Fila de adentro (mano derecha)<input type="number" id="n2" min="1" max="16"></label>
+      <label>Bajos de arriba (fila 1)<input type="number" id="n3" min="0" max="8"></label>
+      <label>Bajos de abajo (fila 2)<input type="number" id="n4" min="0" max="8"></label>
+      <label>Nombres<select id="names"><option value="es">Do Re Mi</option><option value="en">C D E</option></select></label>
+    </div>
+    <button class="btn" id="apply">Aplicar</button>
+    <button class="btn" id="reset">Borrar todo el mapa</button>
+  </details>
+
+  <details>
+    <summary>Copiar o cargar el mapa (copia de seguridad)</summary>
+    <p class="mute">El mapa se guarda solo en este navegador. Copiá este texto para tenerlo a salvo o pasarlo a otro lado.</p>
+    <textarea id="json" spellcheck="false"></textarea>
+    <div class="row-ctl" style="margin-top:8px">
+      <button class="btn" id="copy">Copiar</button>
+      <button class="btn" id="load">Cargar desde el texto</button>
+    </div>
+  </details>
+</div>
+
+<script>
+{
+const ES=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+const EN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const ROWS=[['m1','Fila de afuera'],['m2','Fila de adentro'],['b1','Bajos de arriba (fila 1)'],['b2','Bajos de abajo (fila 2)']];
+const $=id=>document.getElementById(id);
+let st={cfg:{m1:10,m2:11,b1:4,b2:4,names:'es'},map:{}};
+try{const s=JSON.parse(localStorage.getItem('acordeon-mapa'));if(s&&s.cfg&&s.map)st=s}catch(e){}
+const persist=()=>{try{localStorage.setItem('acordeon-mapa',JSON.stringify(st))}catch(e){}$('json').value=JSON.stringify(st)};
+let sel={r:'m1',i:0,d:'a'};
+let cur=null; // midi actual estable
+
+const nm=(m,oct=true)=>{const a=st.cfg.names==='en'?EN:ES;return a[((m%12)+12)%12]+(oct?Math.floor(m/12)-1:'')};
+// valores: número = nota de la mano derecha (MIDI); texto = bajo: n=nota sola, M=acorde mayor, m=menor, s=séptima + número de nota
+const isB=v=>typeof v==='string';
+const pcOf=v=>isB(v)?+v.slice(1):((v%12)+12)%12;
+const nmPc=p=>(st.cfg.names==='en'?EN:ES)[p];
+const QN={n:'',M:' M',m:' m',s:'7'};
+const fmt=v=>isB(v)?nmPc(pcOf(v))+QN[v[0]]:nm(v);
+const ITV={n:[0],M:[0,4,7],m:[0,3,7],s:[0,4,7,10]};
+const QL={n:'nota de bajo',M:'acorde mayor',m:'acorde menor',s:'acorde de séptima'};
+const bassSub=v=>`${QL[v[0]]}${v[0]==='n'?'':': '+ITV[v[0]].map(i=>nmPc((pcOf(v)+i)%12)).join(' · ')}`;
+const slots=()=>{const o=[];for(const[r]of ROWS)for(let i=0;i<st.cfg[r];i++)for(const d of['a','c'])o.push({r,i,d});return o};
+const key=s=>s.r+s.i;
+const label=s=>`${ROWS.find(x=>x[0]===s.r)[1]}, botón ${s.i+1}, ${s.d==='a'?'abriendo':'cerrando'}`;
+
+function render(){
+  let h='';
+  for(const[r,t]of ROWS){
+    const n=st.cfg[r];if(!n)continue;
+    if(r==='m1')h+='<div class="hand"><h2>Mano derecha</h2>';
+    if(r==='b1')h+='</div><div class="hand"><h2>Bajos</h2>';
+    h+=`<div class="rlabel">${t}</div><div class="keys${r==='m2'||r==='b2'?' off':''}">`;
+    for(let i=0;i<n;i++){
+      const v=st.map[r+i]||{};
+      h+=`<div class="key"><i>${i+1}</i>`+['a','c'].map(d=>{
+        const m=v[d];const has=m!==undefined&&m!==null;
+        const c=['half',d,has?'':'empty',sel.r===r&&sel.i===i&&sel.d===d?'sel':'',
+          has&&cur!==null&&m===cur?'hit':'',has&&cur!==null&&m!==cur&&pcOf(m)===pcOf(cur)?'pc':''].join(' ');
+        return `<button class="${c}" data-r="${r}" data-i="${i}" data-d="${d}" aria-label="${r}${i+1} ${d==='a'?'abriendo':'cerrando'}">${has?fmt(m):(d==='a'?'A':'C')}</button>`
+      }).join('')+'</div>';
+    }
+    h+='</div>';
+  }
+  $('board').innerHTML=h+'</div>';
+  $('slotname').textContent=label(sel);
+}
+$('board').addEventListener('click',e=>{const b=e.target.closest('.half');if(!b)return;sel={r:b.dataset.r,i:+b.dataset.i,d:b.dataset.d};waitSilence=false;hist=[];cur=null;render();syncManual()});
+
+function next(){const a=slots();const k=a.findIndex(s=>s.r===sel.r&&s.i===sel.i&&s.d===sel.d);if(k>=0&&k<a.length-1)sel=a[k+1]}
+function store(m){const k=key(sel);st.map[k]=st.map[k]||{};st.map[k][sel.d]=m;persist();
+  $('msg').textContent=`Guardado ${fmt(m)} en ${label(sel)}.`;next();render();syncManual()}
+$('save').onclick=()=>{if(cur===null){$('msg').textContent='No hay ninguna nota firme sonando.';return}store(cur);lastSaved=cur;waitSilence=true};
+$('clr').onclick=()=>{const v=st.map[key(sel)];if(v)delete v[sel.d];persist();render()};
+
+// ---- detección de altura (YIN) ----
+let ctx,an,buf,hist=[],waitSilence=false,stableSince=0,lastSaved=null,nullRun=0;
+function yin(x,sr){
+  const maxT=Math.min(Math.floor(sr/32),x.length>>1),minT=Math.floor(sr/1800),W=x.length-maxT-1;
+  const d=new Float32Array(maxT+2);let run=0;d[0]=1;
+  for(let t=1;t<=maxT+1;t++){let s=0;for(let i=0;i<W;i++){const v=x[i]-x[i+t];s+=v*v}run+=s;d[t]=run?s*t/run:1}
+  let tau=-1;
+  for(let t=minT;t<=maxT;t++){if(d[t]<0.15){while(t<maxT&&d[t+1]<d[t])t++;tau=t;break}}
+  if(tau<1)return null;
+  const a=d[tau-1],b=d[tau],c=d[tau+1],den=a+c-2*b,sh=den?0.5*(a-c)/den:0;
+  return sr/(tau+sh);
+}
+// ---- bajos: mira todo el espectro para ver qué notas suenan juntas ----
+let an2,fbuf;
+function bassAnalyze(){
+  an2.getFloatFrequencyData(fbuf);
+  const bw=ctx.sampleRate/an2.fftSize,k0=Math.max(2,Math.floor(55/bw)),k1=Math.min(fbuf.length-2,Math.floor(2500/bw));
+  let mx=-Infinity;for(let k=k0;k<=k1;k++)if(fbuf[k]>mx)mx=fbuf[k];
+  if(mx<-65)return null;
+  const pk=[];
+  for(let k=k0;k<=k1;k++){const v=fbuf[k];if(v>mx-30&&v>fbuf[k-1]&&v>=fbuf[k+1]){
+    const a=fbuf[k-1],c=fbuf[k+1],den=a-2*v+c,sh=den?0.5*(a-c)/den:0;pk.push({f:(k+sh)*bw,a:10**(v/20),db:v})}}
+  const ch=new Float32Array(12);
+  for(const p of pk){const mm=69+12*Math.log2(p.f/440),r=Math.round(mm);if(Math.abs(mm-r)>0.4)continue;ch[((r%12)+12)%12]+=p.a}
+  const tot=ch.reduce((s,x)=>s+x,0);if(!tot)return null;for(let i=0;i<12;i++)ch[i]/=tot;
+  const low=pk.filter(p=>p.db>mx-15).sort((x,y)=>x.f-y.f)[0];
+  const lowPc=low?((Math.round(69+12*Math.log2(low.f/440))%12)+12)%12:ch.indexOf(Math.max(...ch));
+  // un bajo solo tiene la nota más grave fuerte por debajo de ~125 Hz
+  if(low&&low.f<125)return{v:'n'+lowPc,ch};
+  let bc=null,bs=0;
+  for(let r=0;r<12;r++)for(const[q,t]of[['M',4],['m',3]]){const a=ch[r],b=ch[(r+t)%12],c=ch[(r+7)%12];
+    if(Math.min(a,c)<0.08||b<0.13)continue;const s=a+b+c;if(s>bs){bs=s;bc=q+r}}
+  if(bc&&bs>0.5){const r=+bc.slice(1);if(bc[0]==='M'&&ch[(r+10)%12]>0.1)bc='s'+r;return{v:bc,ch}}
+  return{v:'n'+lowPc,ch};
+}
+function tick(){
+  an.getFloatTimeDomainData(buf);
+  let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/buf.length);
+  const bass=sel.r[0]==='b';
+  let m=null,f=0,cents=0,ch=null;
+  if(rms>0.01){
+    if(bass){const r=bassAnalyze();if(r){m=r.v;ch=r.ch}}
+    else{f=yin(buf,ctx.sampleRate);if(f){const mf=69+12*Math.log2(f/440);m=Math.round(mf);cents=Math.round((mf-m)*100)}}
+  }
+  if(m===null){
+    // tolera cortes cortitos (el trémolo hace que el volumen suba y baje)
+    if(++nullRun<4)return;
+    hist=[];waitSilence=false;if(cur!==null){cur=null;render()}
+    $('note').innerHTML='—';$('sub').textContent='Escuchando…';$('cents').textContent='';$('needle').style.left='50%';return}
+  nullRun=0;
+  hist.push(m);if(hist.length>8)hist.shift();
+  // lo que más se repite en los últimos cuadros
+  const cnt=new Map();let mode=m,best=0;for(const x of hist){const n=(cnt.get(x)||0)+1;cnt.set(x,n);if(n>best){best=n;mode=x}}
+  const show=best>=4?mode:m;
+  if(bass){
+    $('note').textContent=fmt(show);$('sub').textContent=bassSub(show);
+    $('cents').textContent='Se oyen: '+[...ch].map((v,i)=>[v,i]).filter(x=>x[0]>0.1).sort((a,b)=>b[0]-a[0]).map(x=>nmPc(x[1])).join(', ');
+    $('needle').style.left='50%';
+  }else{
+    $('note').innerHTML=`${nm(show,false)}<sub>${Math.floor(show/12)-1}</sub>`;
+    $('sub').textContent=`${st.cfg.names==='en'?ES[pcOf(show)]:EN[pcOf(show)]}${Math.floor(show/12)-1} · ${f.toFixed(1)} Hz`;
+    $('cents').textContent=cents===0?'afinada':`${cents>0?'+':''}${cents} cents`;
+    $('needle').style.left=`${50+Math.max(-50,Math.min(50,cents))}%`;
+  }
+  if(best>=4){
+    const now=performance.now();
+    if(cur!==mode){cur=mode;stableSince=now;render()}
+    // si cambió de nota sin pausa (por ejemplo, cambiaste de abrir a cerrar), se puede guardar otra vez
+    if(waitSilence&&mode!==lastSaved)waitSilence=false;
+    if($('auto').checked&&!waitSilence){
+      const p=Math.min(1,(now-stableSince)/450);
+      $('msg').textContent=`Guardando ${fmt(mode)}… ${Math.round(p*100)}%`;
+      if(p>=1){store(mode);lastSaved=mode;waitSilence=true}
+    }
+  }
+}
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();$('save').click()}});
+$('mic').onclick=async()=>{
+  if(ctx){return}
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
+    an2=ctx.createAnalyser();an2.fftSize=16384;an2.smoothingTimeConstant=0.5;fbuf=new Float32Array(an2.frequencyBinCount);
+    const src=ctx.createMediaStreamSource(s);src.connect(an);src.connect(an2);
+    setInterval(tick,90);
+    $('mic').textContent='Micrófono prendido';$('mic').disabled=true;$('sub').textContent='Escuchando…';
+  }catch(e){$('msg').textContent='No se pudo usar el micrófono: '+e.message}
+};
+
+// ---- ajustes y copia ----
+const fill=()=>{$('n1').value=st.cfg.m1;$('n2').value=st.cfg.m2;$('n3').value=st.cfg.b1;$('n4').value=st.cfg.b2;$('names').value=st.cfg.names};
+$('apply').onclick=()=>{const c=(v,lo,hi)=>Math.max(lo,Math.min(hi,parseInt(v)||0));
+  st.cfg={m1:c($('n1').value,1,16),m2:c($('n2').value,1,16),b1:c($('n3').value,0,8),b2:c($('n4').value,0,8),names:$('names').value};
+  sel={r:'m1',i:0,d:'a'};persist();render()};
+let armed=false;
+$('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='¿Seguro? Tocá otra vez';setTimeout(()=>{armed=false;$('reset').textContent='Borrar todo el mapa'},4000);return}
+  st.map={};armed=false;$('reset').textContent='Borrar todo el mapa';sel={r:'m1',i:0,d:'a'};persist();render()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('json').value);$('msg').textContent='Mapa copiado.'}catch(e){$('json').select();$('msg').textContent='Seleccioné el texto: copialo con Ctrl+C.'}};
+$('load').onclick=()=>{try{const s=JSON.parse($('json').value);if(!s.cfg||!s.map)throw 0;st=s;fill();persist();render();$('msg').textContent='Mapa cargado.'}catch(e){$('msg').textContent='Ese texto no es un mapa válido.'}};
+// ---- elegir a mano ----
+function syncManual(){
+  const b=sel.r[0]==='b',v=(st.map[key(sel)]||{})[sel.d];
+  $('mn').innerHTML=ES.map((x,i)=>`<option value="${i}">${nmPc(i)}</option>`).join('');
+  $('mq').hidden=!b;$('mo').hidden=b;
+  if(v!==undefined&&v!==null){$('mn').value=pcOf(v);if(b&&isB(v))$('mq').value=v[0];if(!b&&!isB(v))$('mo').value=Math.floor(v/12)-1}
+}
+$('mset').onclick=()=>{const p=+$('mn').value;
+  store(sel.r[0]==='b'?$('mq').value+p:(+$('mo').value+1)*12+p);waitSilence=true;lastSaved=cur};
+fill();persist();render();syncManual();
+}
+</script>
+</body>
+</html>
